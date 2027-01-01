@@ -1,3 +1,5 @@
+`site/` is the built deck that GitHub Pages serves. The build tools (`package.json` and `yarn.lock`) were last present in commit `3db1bfd`, so the commands below only work from that commit.
+
 This project was bootstrapped with [Create React App](https://github.com/facebookincubator/create-react-app).
 
 Below you will find some information on how to perform common tasks.<br>
