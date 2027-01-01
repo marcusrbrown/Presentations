@@ -17,9 +17,6 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Blockchain-Meetup-Feb-2017
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -27,12 +24,6 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
         env:
           NODE_VERSION: 20.20.2 # renovate: datasource=node depName=node
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build
-        run: yarn build
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
@@ -45,11 +36,10 @@ jobs:
         run: bun run build
 
       - name: Assemble Pages site
-        working-directory: .
         run: |
           mkdir -p _site/Blockchain-Meetup-Feb-2017 _site/Cheap-LLMs-Meetup-Aug-2026
           cp index.html _site/index.html
-          cp -R Blockchain-Meetup-Feb-2017/build/. _site/Blockchain-Meetup-Feb-2017/
+          cp -R Blockchain-Meetup-Feb-2017/site/. _site/Blockchain-Meetup-Feb-2017/
           cp -R Cheap-LLMs-Meetup-Aug-2026/slides/dist/. _site/Cheap-LLMs-Meetup-Aug-2026/
 
       - name: Configure Pages
@@ -65,22 +55,28 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Blockchain-Meetup-Feb-2017
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-        env:
-          NODE_VERSION: 20.20.2 # renovate: datasource=node depName=node
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Test
-        run: yarn test
+      - name: Check the built 2017 deck is complete
+        working-directory: Blockchain-Meetup-Feb-2017/site
+        shell: bash
+        run: |
+          refs=$(grep -oE '(src|href)="[^"]+"' index.html | cut -d'"' -f2)
+          grep -q '\.js$' <<<"$refs"
+          grep -q '\.css$' <<<"$refs"
+          status=0
+          for ref in $refs; do
+            file=${ref#/Presentations/Blockchain-Meetup-Feb-2017/}
+            if [ ! -s "$file" ]; then
+              echo "::error::index.html references $ref, but it is missing or empty"
+              status=1
+            elif [[ $file == *.js && ! -s $file.LICENSE.txt ]]; then
+              echo "::error::$file.LICENSE.txt, the license text for the bundle, is missing or empty"
+              status=1
+            fi
+          done
+          exit "$status"
 
   deploy:
     name: Deploy
